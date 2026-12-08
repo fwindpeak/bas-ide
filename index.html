@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BAS IDE — 文曲星 GVBASIC 编译 / 反编译 / 模拟运行工具</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-badge">WQX</span>
+          <div class="brand-text">
+            <h1>BAS IDE</h1>
+            <span class="brand-sub">文曲星 GVBASIC 编辑 · 编译 · 反编译 · 模拟运行</span>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <label class="btn btn-primary" title="打开二进制 .BAS 或文本源码文件 (.bas / .txt)">
+            <span>打开文件</span>
+            <input type="file" id="file-input" accept=".bas,.BAS,.txt,.TXT,*" hidden />
+          </label>
+
+          <select id="sample-select" class="select-control" title="加载内置示例程序">
+            <option value="">示例程序…</option>
+          </select>
+
+          <div class="divider"></div>
+
+          <button id="btn-run" class="btn btn-run" title="在文曲星模拟器中运行当前 GVBASIC 程序 (F5)">
+            ▶ 运行
+          </button>
+          <button id="btn-stop" class="btn" title="停止当前模拟运行">
+            ■ 停止
+          </button>
+
+          <div class="divider"></div>
+
+          <button id="btn-compile" class="btn btn-accent" title="将当前源码编译为文曲星二进制 .BAS 并更新 Hex 视图">
+            编译 .BAS
+          </button>
+          <button id="btn-download-bas" class="btn" title="编译并下载文曲星二进制 .BAS 文件">
+            导出 .BAS
+          </button>
+          <button id="btn-decompile" class="btn" title="从当前已加载/已编译的二进制 .BAS 重新反编译为源码">
+            反编译
+          </button>
+
+          <div class="divider"></div>
+
+          <select id="txt-encoding" class="select-control" title="导出源码文本的字符编码">
+            <option value="utf-8">TXT: UTF-8</option>
+            <option value="gbk">TXT: GB2312/GBK</option>
+          </select>
+          <button id="btn-download-txt" class="btn" title="下载当前 BASIC 源码文本文件">
+            导出源码
+          </button>
+
+          <div class="divider"></div>
+
+          <select id="base-addr-select" class="select-control" title="目标机型内存基址">
+            <option value="0x7000">基址 0x7000 (NC1020/NC3000)</option>
+            <option value="0x19C0">基址 0x19C0 (CC800/PC1000)</option>
+            <option value="0x0100">基址 0x0100 (通用低地址)</option>
+          </select>
+          <button id="btn-format" class="btn" title="将关键字统一转为大写">
+            关键字大写
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace" id="drop-zone">
+        <div class="drop-overlay" id="drop-overlay">
+          <div class="drop-overlay-box">
+            <strong>松开鼠标导入文件</strong>
+            <span>支持文曲星二进制 .BAS、文本 .BAS / .TXT（自动识别 UTF-8 / GB2312）</span>
+          </div>
+        </div>
+
+        <section class="pane editor-pane">
+          <div class="pane-header">
+            <div class="pane-title">
+              <span id="current-filename">GDBH.BAS</span>
+              <span id="file-mode-badge" class="pill pill-info">源码模式</span>
+            </div>
+            <div class="pane-actions">
+              <span class="hint">F5 运行 · Ctrl+F 查找 · 自动语法高亮与静态检查</span>
+            </div>
+          </div>
+          <div id="editor-container" class="editor-container"></div>
+        </section>
+
+        <aside class="pane inspector-pane">
+          <div class="tabs" role="tablist">
+            <button class="tab active" data-tab="sim" role="tab">
+              模拟运行 <span id="sim-dot" class="sim-dot"></span>
+            </button>
+            <button class="tab" data-tab="hex" role="tab">二进制 Hex</button>
+            <button class="tab" data-tab="diagnostics" role="tab">
+              语法检查 <span id="diag-badge" class="badge">0</span>
+            </button>
+            <button class="tab" data-tab="tokens" role="tab">Token 表</button>
+          </div>
+
+          <!-- 模拟运行面板 -->
+          <div class="tab-panel active" id="panel-sim">
+            <div class="sim-toolbar">
+              <div class="sim-status-group">
+                <span id="sim-state-pill" class="pill pill-info">空闲</span>
+                <span id="sim-line-info" class="sim-line-info">160×80 LCD</span>
+              </div>
+              <div class="sim-controls">
+                <select id="lcd-theme-select" class="select-control select-sm" title="LCD 屏幕配色">
+                  <option value="wqx-green">文曲星绿屏</option>
+                  <option value="classic-gray">经典灰屏</option>
+                </select>
+                <button id="btn-sim-mute" class="btn btn-sm" title="静音 / 取消静音">🔊</button>
+                <button id="btn-sim-reset" class="btn btn-sm" title="清空屏幕并重置模拟器">重置</button>
+              </div>
+            </div>
+
+            <div class="sim-body">
+              <div class="wqx-bezel" id="lcd-bezel" tabindex="0" title="点击此处聚焦屏幕，可直接使用键盘方向键 / 回车 / ESC / 字母键交互">
+                <div class="wqx-bezel-label">
+                  <span>GVBASIC 160×80 DOT MATRIX</span>
+                  <span id="sim-mode-tag">TEXT</span>
+                </div>
+                <canvas id="lcd-canvas" width="320" height="160"></canvas>
+              </div>
+
+              <form id="sim-input-form" class="sim-input-bar hidden">
+                <span id="sim-input-prompt" class="sim-input-prompt">?</span>
+                <input
+                  type="text"
+                  id="sim-input-field"
+                  class="sim-input-field"
+                  placeholder="输入数值或文本后按回车…"
+                  autocomplete="off"
+                />
+                <button type="submit" class="btn btn-accent btn-sm">提交</button>
+              </form>
+
+              <div class="wqx-keypad" aria-label="文曲星虚拟按键">
+                <div class="keypad-row">
+                  <button class="kbtn" data-key="28">F1</button>
+                  <button class="kbtn" data-key="29">F2</button>
+                  <button class="kbtn" data-key="30">F3</button>
+                  <button class="kbtn" data-key="31">F4</button>
+                  <button class="kbtn kbtn-warn" data-key="27">ESC</button>
+                  <button class="kbtn kbtn-ok" data-key="13">输入↵</button>
+                </div>
+                <div class="keypad-row">
+                  <button class="kbtn" data-key="23">← 左</button>
+                  <button class="kbtn" data-key="20">↑ 上</button>
+                  <button class="kbtn" data-key="21">↓ 下</button>
+                  <button class="kbtn" data-key="22">→ 右</button>
+                  <button class="kbtn" data-key="32">空格</button>
+                </div>
+              </div>
+
+              <div class="sim-console-wrap">
+                <div class="sim-console-header">
+                  <span>运行输出日志</span>
+                  <span class="hint">点击上方 LCD 屏幕可用键盘直接操控</span>
+                </div>
+                <pre id="sim-console" class="sim-console"></pre>
+              </div>
+            </div>
+          </div>
+
+          <!-- 二进制 Hex 面板 -->
+          <div class="tab-panel" id="panel-hex">
+            <div class="hex-toolbar">
+              <div class="hex-stats" id="hex-stats">尚未编译</div>
+              <div class="hex-legend">
+                <span class="lg lg-hdr">头/尾</span>
+                <span class="lg lg-ptr">行指针</span>
+                <span class="lg lg-num">行号</span>
+                <span class="lg lg-tok">Token</span>
+                <span class="lg lg-gb">中文 1F</span>
+              </div>
+            </div>
+            <div id="hex-view" class="hex-view"></div>
+          </div>
+
+          <!-- 语法检查面板 -->
+          <div class="tab-panel" id="panel-diagnostics">
+            <div id="diagnostics-list" class="diagnostics-list"></div>
+          </div>
+
+          <!-- Token 速查表 -->
+          <div class="tab-panel" id="panel-tokens">
+            <div class="token-search-wrap">
+              <input
+                type="text"
+                id="token-search"
+                class="search-input"
+                placeholder="搜索关键字、字节码（如 PRINT / 98 / 图形）…"
+              />
+            </div>
+            <div id="token-table-wrap" class="token-table-wrap"></div>
+          </div>
+        </aside>
+      </main>
+
+      <footer class="statusbar">
+        <div class="status-left">
+          <span id="status-message">就绪 — 点击「▶ 运行」即可在文曲星 LCD 模拟器中运行程序</span>
+        </div>
+        <div class="status-right">
+          <span id="stat-lines">0 行</span>
+          <span class="sep">|</span>
+          <span id="stat-src-bytes">源码 0 B</span>
+          <span class="sep">|</span>
+          <span id="stat-bin-bytes">BAS 0 B</span>
+          <span class="sep">|</span>
+          <span id="stat-base-addr">基址 0x7000</span>
+        </div>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
