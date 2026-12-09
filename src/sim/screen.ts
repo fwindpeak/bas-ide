@@ -1,3 +1,5 @@
+import type { WqxBitmapFont } from './bitmapFont';
+
 /**
  * 文曲星 160×80 单色点阵 LCD 屏幕模拟器
  * 规格参考 arucil/wqxtools (device/default.rs):
@@ -45,16 +47,26 @@ export class WqxScreen {
   screenMode: ScreenMode = 'text';
   printMode: PrintMode = 'normal';
 
+  private bitmapFont: WqxBitmapFont | null = null;
   private glyphCanvas: HTMLCanvasElement | null = null;
   private glyphCtx: CanvasRenderingContext2D | null = null;
 
-  constructor() {
+  constructor(font?: WqxBitmapFont) {
+    if (font) this.bitmapFont = font;
     if (typeof document !== 'undefined') {
       this.glyphCanvas = document.createElement('canvas');
       this.glyphCanvas.width = 16;
       this.glyphCanvas.height = 16;
       this.glyphCtx = this.glyphCanvas.getContext('2d', { willReadFrequently: true });
     }
+  }
+
+  setFont(font: WqxBitmapFont): void {
+    this.bitmapFont = font;
+  }
+
+  hasFont(): boolean {
+    return this.bitmapFont !== null;
   }
 
   reset(): void {
@@ -117,7 +129,35 @@ export class WqxScreen {
       }
     }
 
-    if (!this.glyphCtx || !this.glyphCanvas || ch === ' ') {
+    if (ch === ' ') {
+      return;
+    }
+
+    // 优先使用文曲星原生点阵字库 (fonts.dat: 8×16 ASCII / 16×16 GB2312)
+    if (this.bitmapFont) {
+      const glyph = this.bitmapFont.getCharBitmap(ch);
+      if (glyph) {
+        const gw = glyph.width;
+        const bpr = glyph.bytesPerRow;
+        for (let y = 0; y < glyph.height; y++) {
+          const py = dstY + y;
+          if (py < 0 || py >= LCD_HEIGHT) continue;
+          const rowBase = y * bpr;
+          for (let x = 0; x < gw; x++) {
+            const px = dstX + x;
+            if (px < 0 || px >= LCD_WIDTH) continue;
+            const byte = glyph.data[rowBase + (x >> 3)];
+            const on = (byte & (0x80 >> (x & 7))) !== 0;
+            if (on) {
+              this.pixels[py * LCD_WIDTH + px] = invert ? 0 : 1;
+            }
+          }
+        }
+        return;
+      }
+    }
+
+    if (!this.glyphCtx || !this.glyphCanvas) {
       return;
     }
 

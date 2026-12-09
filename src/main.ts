@@ -30,6 +30,7 @@ import {
 } from './editor/gvbasicLang';
 import { SAMPLE_PROGRAMS } from './samples';
 import { GvbasicSimulator } from './sim/interpreter';
+import { loadBitmapFont } from './sim/bitmapFont';
 
 // 应用状态
 let currentFilename = SAMPLE_PROGRAMS[0].filename;
@@ -274,9 +275,21 @@ function scheduleSimTick(): void {
   simRafId = requestAnimationFrame(tick);
 }
 
-function startSimulator(): void {
+const fontReadyPromise = loadBitmapFont('./fonts.dat')
+  .then((font) => {
+    simulator.screen.setFont(font);
+  })
+  .catch((err) => {
+    console.warn('点阵字库 fonts.dat 加载失败，将回退至系统字体渲染:', err);
+  });
+
+async function startSimulator(): Promise<void> {
   stopSimLoop();
   switchTab('sim');
+  if (!simulator.screen.hasFont()) {
+    setStatus('正在加载文曲星点阵字库 fonts.dat…', 'normal');
+    await fontReadyPromise;
+  }
   simulator.load(getEditorContent());
   renderSimUi();
   if (simulator.status === 'error') {
@@ -374,14 +387,14 @@ btnSimMute.addEventListener('click', () => {
 });
 
 btnSimReset.addEventListener('click', resetSimulator);
-btnRun.addEventListener('click', startSimulator);
+btnRun.addEventListener('click', () => void startSimulator());
 btnStop.addEventListener('click', stopSimulator);
 
 // F5 快捷运行
 window.addEventListener('keydown', (e) => {
   if (e.key === 'F5') {
     e.preventDefault();
-    startSimulator();
+    void startSimulator();
   }
 });
 

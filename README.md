@@ -18,7 +18,7 @@
 
 ### 3. 文曲星 GVBASIC 模拟器（模拟运行）
 参考 [arucil/wqxtools](https://github.com/arucil/wqxtools) 的设备与虚拟机架构实现纯 TypeScript 解释器：
-- **160×80 单色点阵 LCD 屏幕**：支持 5 行 × 20 列中英文混排、`TEXT`/`GRAPH` 模式、`NORMAL`/`INVERSE` 反显、`CLS`、`LOCATE`、自动滚屏，以及 `DRAW`、`LINE`、`BOX`、`CIRCLE`、`ELLIPSE`、`POINT` 全部绘图原语；提供「文曲星绿屏 / 经典灰屏」切换。
+- **160×80 单色点阵 LCD 屏幕**：内置原生文曲星 `fonts.dat` 点阵字库（8×16 ASCII + 16×16 GB2312 汉字），支持 5 行 × 20 列中英文清晰点阵混排、`TEXT`/`GRAPH` 模式、`NORMAL`/`INVERSE` 反显、`CLS`、`LOCATE`、自动滚屏，以及 `DRAW`、`LINE`、`BOX`、`CIRCLE`、`ELLIPSE`、`POINT` 全部绘图原语；提供「文曲星绿屏 / 经典灰屏」切换。
 - **键盘与输入交互**：支持阻塞式 `INKEY$`、非阻塞 `PEEK(199)` 键盘缓冲区及 `INPUT` 交互输入栏；点击 LCD 屏幕即可直接用电脑键盘操作，也可使用下方文曲星虚拟按键。
 - **Web Audio 音频合成**：支持 `BEEP` 与 `PLAY` MML 乐谱演奏（音名 `C–B`、升降号 `#/+/-`、八度 `O`/`>`/`<`、时值 `L`、速度 `T`、休止符 `P`/`R`、附点 `.`）。
 - **完整语言与虚拟文件系统**：支持 `FOR/NEXT`、`WHILE/WEND`、`IF/THEN/ELSE`、`GOTO/GOSUB/RETURN/POP`、`ON...GOTO/GOSUB`、`DATA/READ/RESTORE`、`DIM` 多维数组、`DEF FN` 自定义函数、`SWAP`、`PEEK/POKE`（64KB 虚拟内存）、全部数学/字符函数以及内存虚拟文件 I/O（`OPEN`/`CLOSE`/`WRITE`/`INPUT #`/`FIELD`/`LSET`/`RSET`/`GET`/`PUT`/`EOF`/`LOF`）。
@@ -81,7 +81,10 @@ npm run preview
 │   │   └── basCodec.test.ts  # 编解码单元测试
 │   ├── editor/
 │   │   └── gvbasicLang.ts    # CodeMirror 6 语法高亮与 Linter
+├── public/
+│   └── fonts.dat             # 文曲星原生 8×16 / 16×16 点阵字库
 │   └── sim/
+│       ├── bitmapFont.ts     # fonts.dat 点阵字库解析器
 │       ├── screen.ts         # 160×80 单色点阵 LCD 与绘图原语
 │       ├── audio.ts          # Web Audio BEEP / PLAY 合成器
 │       ├── interpreter.ts    # GVBASIC 协同步进解释器

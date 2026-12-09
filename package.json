@@ -20,6 +20,7 @@
     "@lezer/highlight": "^1.2.1"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
     "typescript": "^5.7.2",
     "vite": "^6.0.6",
     "vitest": "^2.1.8"
